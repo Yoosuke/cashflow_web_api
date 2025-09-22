@@ -1,0 +1,75 @@
+name: OpenAPI Validation
+
+on:
+  pull_request:
+    paths:
+      - 'priv/openapi/**'
+      - 'lib/**/*.ex'
+  push:
+    branches: [main, dev]
+    paths:
+      - 'priv/openapi/**'
+      - 'lib/**/*.ex'
+      
+jobs:
+  validate:
+    name: Validate OpenAPI Schema
+    runs-on: ubuntu-latest
+    
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: cash_flow_test
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+        ports:
+          - 5432:5432
+          
+    steps:
+      - uses: actions/checkout@v3
+      
+      - name: Set up Elixir
+        uses: erlef/setup-beam@v1
+        with:
+          elixir-version: '1.14'
+          otp-version: '25'
+          
+      - name: Restore dependencies cache
+        uses: actions/cache@v3
+        with:
+          path: deps
+          key: ${{ runner.os }}-mix-${{ hashFiles('**/mix.lock') }}
+          restore-keys: ${{ runner.os }}-mix-
+          
+      - name: Install dependencies
+        run: mix deps.get
+        
+      - name: Compile project
+        env:
+          MIX_ENV: test
+        run: mix compile --warnings-as-errors
+        
+      - name: Generate OpenAPI spec JSON
+        run: |
+          mix openapi.spec.json --spec CashFlowApiWeb.ApiSpec
+          
+      - name: Validate OpenAPI spec
+        run: mix openapi.validate
+        
+      - name: Lint OpenAPI YAML
+        uses: quobix/vacuum-action@v0.5.0
+        with:
+          file-path: priv/openapi/openapi.yml
+          
+      - name: Upload OpenAPI spec
+        uses: actions/upload-artifact@v3
+        if: always()
+        with:
+          name: openapi-spec
+          path: openapi.json

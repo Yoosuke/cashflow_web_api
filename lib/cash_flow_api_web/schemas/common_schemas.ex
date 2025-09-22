@@ -1,0 +1,68 @@
+defmodule CashFlowApiWeb.Schemas.CommonSchemas do
+  @moduledoc """
+  Common OpenAPI schema definitions used across the API.
+  """
+  
+  defmodule Error do
+    @moduledoc false
+    require OpenApiSpex
+    alias OpenApiSpex.Schema
+
+    OpenApiSpex.schema(%{
+      title: "Error",
+      description: "Standard error response",
+      type: :object,
+      required: [:errors],
+      properties: %{
+        errors: %Schema{
+          type: :array,
+          items: %Schema{
+            type: :object,
+            required: [:status, :code, :title],
+            properties: %{
+              status: %Schema{type: :string, example: "400"},
+              code: %Schema{type: :string, example: "invalid_param"},
+              title: %Schema{type: :string, example: "Invalid Parameter"},
+              detail: %Schema{
+                type: :string,
+                example: "The start_date must be in ISO8601 format",
+                nullable: true
+              },
+              source: %Schema{
+                type: :object,
+                nullable: true,
+                properties: %{
+                  pointer: %Schema{
+                    type: :string,
+                    example: "/data/attributes/start_date"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    })
+  end
+
+  defmodule Pagination do
+    @moduledoc false
+    require OpenApiSpex
+    alias OpenApiSpex.Schema
+
+    OpenApiSpex.schema(%{
+      title: "Pagination",
+      description: "Pagination metadata",
+      type: :object,
+      properties: %{
+        has_more: %Schema{type: :boolean, example: true},
+        next_cursor: %Schema{
+          type: :string,
+          nullable: true,
+          example: "eyJpZCI6MTIzLCJjcmVhdGVkX2F0IjoiMjAyNS0wMS0wMVQwMDowMDowMFoifQ=="
+        },
+        total: %Schema{type: :integer, example: 150}
+      }
+    })
+  end
+end

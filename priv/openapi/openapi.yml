@@ -1,0 +1,1142 @@
+openapi: 3.0.3
+info:
+  title: Cash Flow Management API
+  description: API for managing cash flow, projects, funding, expenses, and analytics
+  version: 1.0.0
+  contact:
+    name: TheWaggle Corporate
+    email: support@thewaggle.co.jp
+  license:
+    name: Proprietary
+servers:
+  - url: http://localhost:4000/api/v1
+    description: Development server
+  - url: https://api.cashflow.thewaggle.co.jp/api/v1
+    description: Production server
+    
+security:
+  - BearerAuth: []
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      
+  schemas:
+    Error:
+      type: object
+      required:
+        - errors
+      properties:
+        errors:
+          type: array
+          items:
+            type: object
+            required:
+              - status
+              - code
+              - title
+            properties:
+              status:
+                type: string
+                example: "400"
+              code:
+                type: string
+                example: "invalid_param"
+              title:
+                type: string
+                example: "Invalid Parameter"
+              detail:
+                type: string
+                example: "The start_date must be in ISO8601 format"
+              source:
+                type: object
+                properties:
+                  pointer:
+                    type: string
+                    example: "/data/attributes/start_date"
+    
+    Pagination:
+      type: object
+      properties:
+        has_more:
+          type: boolean
+          example: true
+        next_cursor:
+          type: string
+          example: "eyJpZCI6MTIzLCJjcmVhdGVkX2F0IjoiMjAyNS0wMS0wMVQwMDowMDowMFoifQ=="
+        total:
+          type: integer
+          example: 150
+          
+    # Domain Schemas
+    Project:
+      type: object
+      required:
+        - id
+        - name
+        - start_date
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: "550e8400-e29b-41d4-a716-446655440000"
+        name:
+          type: string
+          example: "ECサイトリニューアル"
+        client:
+          type: string
+          example: "株式会社ABC"
+        status:
+          type: string
+          enum: [active, pending, completed, paused]
+          default: pending
+        contract_type:
+          type: string
+          enum: [fixed, monthly, hourly, commission]
+        monthly_revenue:
+          type: string
+          description: "Monthly revenue as string to preserve decimal precision"
+          example: "120000.00"
+        expected_duration:
+          type: integer
+          description: "Expected duration in months"
+          minimum: 0
+          example: 6
+        start_date:
+          type: string
+          format: date
+          example: "2025-01-01"
+        end_date:
+          type: string
+          format: date
+          nullable: true
+          example: "2025-06-30"
+        description:
+          type: string
+          example: "既存ECサイトの全面リニューアル"
+        risk_level:
+          type: string
+          enum: [low, medium, high]
+          default: medium
+        probability:
+          type: integer
+          minimum: 0
+          maximum: 100
+          default: 100
+          description: "Probability of project success (0-100)"
+        inserted_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+          
+    ProjectInput:
+      type: object
+      required:
+        - name
+        - start_date
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 255
+        client:
+          type: string
+          maxLength: 255
+        status:
+          type: string
+          enum: [active, pending, completed, paused]
+        contract_type:
+          type: string
+          enum: [fixed, monthly, hourly, commission]
+        monthly_revenue:
+          type: string
+        expected_duration:
+          type: integer
+          minimum: 0
+        start_date:
+          type: string
+          format: date
+        end_date:
+          type: string
+          format: date
+        description:
+          type: string
+        risk_level:
+          type: string
+          enum: [low, medium, high]
+        probability:
+          type: integer
+          minimum: 0
+          maximum: 100
+          
+    FundingRecord:
+      type: object
+      required:
+        - id
+        - type
+        - source
+        - amount
+        - date
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          type: string
+          enum: [investment, loan, grant, subsidy]
+        source:
+          type: string
+          example: "ベンチャーキャピタルA社"
+        amount:
+          type: string
+          example: "10000000.00"
+        date:
+          type: string
+          format: date
+        status:
+          type: string
+          enum: [received, pending, planned]
+          default: pending
+        interest_rate:
+          type: string
+          nullable: true
+          description: "Interest rate percentage (0-100)"
+          example: "3.5"
+        repayment_period:
+          type: integer
+          nullable: true
+          description: "Repayment period in months"
+        conditions:
+          type: string
+        notes:
+          type: string
+        due_date:
+          type: string
+          format: date
+          nullable: true
+        monthly_payment:
+          type: string
+          nullable: true
+          example: "150000.00"
+        project_id:
+          type: string
+          format: uuid
+          nullable: true
+        inserted_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+          
+    FundingInput:
+      type: object
+      required:
+        - type
+        - source
+        - amount
+        - date
+      properties:
+        type:
+          type: string
+          enum: [investment, loan, grant, subsidy]
+        source:
+          type: string
+        amount:
+          type: string
+        date:
+          type: string
+          format: date
+        status:
+          type: string
+          enum: [received, pending, planned]
+        interest_rate:
+          type: string
+        repayment_period:
+          type: integer
+        conditions:
+          type: string
+        notes:
+          type: string
+        due_date:
+          type: string
+          format: date
+        monthly_payment:
+          type: string
+        project_id:
+          type: string
+          format: uuid
+          
+    ExpenseItem:
+      type: object
+      required:
+        - id
+        - name
+        - category
+        - amount
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          example: "オフィス賃料"
+        category:
+          type: string
+          enum: [fixed, variable, project-specific]
+        amount:
+          type: string
+          example: "250000.00"
+        description:
+          type: string
+        is_reducible:
+          type: boolean
+          default: false
+        reduction_potential:
+          type: integer
+          minimum: 0
+          maximum: 100
+          description: "Reduction potential percentage"
+        priority:
+          type: string
+          enum: [high, medium, low]
+          default: medium
+        frequency:
+          type: string
+          enum: [monthly, quarterly, yearly, one-time]
+          default: monthly
+        vendor:
+          type: string
+        contract_end_date:
+          type: string
+          format: date
+          nullable: true
+        notes:
+          type: string
+        is_essential:
+          type: boolean
+          default: true
+        inserted_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+          
+    ExpenseInput:
+      type: object
+      required:
+        - name
+        - category
+        - amount
+      properties:
+        name:
+          type: string
+        category:
+          type: string
+          enum: [fixed, variable, project-specific]
+        amount:
+          type: string
+        description:
+          type: string
+        is_reducible:
+          type: boolean
+        reduction_potential:
+          type: integer
+          minimum: 0
+          maximum: 100
+        priority:
+          type: string
+          enum: [high, medium, low]
+        frequency:
+          type: string
+          enum: [monthly, quarterly, yearly, one-time]
+        vendor:
+          type: string
+        contract_end_date:
+          type: string
+          format: date
+        notes:
+          type: string
+        is_essential:
+          type: boolean
+          
+    ExpenseAllocation:
+      type: object
+      required:
+        - project_id
+        - ratio
+      properties:
+        project_id:
+          type: string
+          format: uuid
+        ratio:
+          type: integer
+          minimum: 0
+          maximum: 100
+          description: "Allocation ratio percentage"
+          
+    Tool:
+      type: object
+      required:
+        - id
+        - name
+        - monthly_cost
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          example: "Slack"
+        category:
+          type: string
+          example: "コミュニケーション"
+        monthly_cost:
+          type: string
+          example: "2000.00"
+        time_saved:
+          type: integer
+          description: "Hours saved per month"
+          example: 10
+        revenue_contribution:
+          type: string
+          example: "50000.00"
+        description:
+          type: string
+        status:
+          type: string
+          enum: [active, trial, cancelled]
+          default: active
+        inserted_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+          
+    ToolInput:
+      type: object
+      required:
+        - name
+        - monthly_cost
+      properties:
+        name:
+          type: string
+        category:
+          type: string
+        monthly_cost:
+          type: string
+        time_saved:
+          type: integer
+        revenue_contribution:
+          type: string
+        description:
+          type: string
+        status:
+          type: string
+          enum: [active, trial, cancelled]
+          
+    CashFlowSummary:
+      type: object
+      properties:
+        monthly_data:
+          type: array
+          items:
+            type: object
+            properties:
+              month:
+                type: string
+                example: "2025-01"
+              income:
+                type: string
+                example: "350000.00"
+              expenses:
+                type: string
+                example: "220000.00"
+              net:
+                type: string
+                example: "130000.00"
+        current_balance:
+          type: string
+          example: "2000000.00"
+        calculations:
+          type: object
+          properties:
+            project_revenue:
+              type: string
+            funding_revenue:
+              type: string
+            total_other_income:
+              type: string
+            total_income:
+              type: string
+            total_expenses:
+              type: string
+            net_free_cash_flow:
+              type: string
+            free_cash_flow_excluding_funding:
+              type: string
+            burn_rate:
+              type: string
+            runway:
+              type: integer
+              description: "Runway in months"
+              
+    KPIMetrics:
+      type: object
+      properties:
+        mrr:
+          type: string
+          description: "Monthly Recurring Revenue"
+        gross_margin:
+          type: string
+          description: "Gross margin percentage"
+        cac:
+          type: string
+          description: "Customer Acquisition Cost"
+        ltv:
+          type: string
+          description: "Lifetime Value"
+        ltv_cac_ratio:
+          type: number
+          description: "LTV to CAC ratio"
+        arpa:
+          type: string
+          description: "Average Revenue Per Account"
+          
+    ROIAnalysis:
+      type: object
+      properties:
+        tool_id:
+          type: string
+          format: uuid
+        tool_name:
+          type: string
+        roi_percentage:
+          type: number
+        time_value:
+          type: string
+          description: "Monetary value of time saved"
+        total_benefit:
+          type: string
+        net_benefit:
+          type: string
+          
+  responses:
+    BadRequest:
+      description: Bad Request
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Unauthorized:
+      description: Unauthorized
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Forbidden:
+      description: Forbidden
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    NotFound:
+      description: Not Found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+            
+  parameters:
+    CursorParam:
+      in: query
+      name: page[cursor]
+      schema:
+        type: string
+      description: Cursor for pagination
+    PageSizeParam:
+      in: query
+      name: page[size]
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+    SortParam:
+      in: query
+      name: sort
+      schema:
+        type: string
+      description: Sort fields (use - for descending)
+      example: "-updated_at,name"
+
+paths:
+  # Projects endpoints
+  /projects:
+    get:
+      tags:
+        - Projects
+      summary: List projects
+      parameters:
+        - $ref: '#/components/parameters/CursorParam'
+        - $ref: '#/components/parameters/PageSizeParam'
+        - $ref: '#/components/parameters/SortParam'
+        - in: query
+          name: filter[status]
+          schema:
+            type: string
+            enum: [active, pending, completed, paused]
+        - in: query
+          name: filter[client]
+          schema:
+            type: string
+        - in: query
+          name: filter[start_date_from]
+          schema:
+            type: string
+            format: date
+        - in: query
+          name: filter[start_date_to]
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                        type:
+                          type: string
+                          example: "project"
+                        attributes:
+                          $ref: '#/components/schemas/Project'
+                  meta:
+                    $ref: '#/components/schemas/Pagination'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+          
+    post:
+      tags:
+        - Projects
+      summary: Create project
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProjectInput'
+      responses:
+        '201':
+          description: Created
+          headers:
+            Location:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                      type:
+                        type: string
+                        example: "project"
+                      attributes:
+                        $ref: '#/components/schemas/Project'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+          
+  /projects/{id}:
+    get:
+      tags:
+        - Projects
+      summary: Get project by ID
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                      type:
+                        type: string
+                        example: "project"
+                      attributes:
+                        $ref: '#/components/schemas/Project'
+        '404':
+          $ref: '#/components/responses/NotFound'
+          
+    put:
+      tags:
+        - Projects
+      summary: Update project
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProjectInput'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                      type:
+                        type: string
+                      attributes:
+                        $ref: '#/components/schemas/Project'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+          
+    delete:
+      tags:
+        - Projects
+      summary: Delete project
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: No Content
+        '404':
+          $ref: '#/components/responses/NotFound'
+          
+  # Fundings endpoints
+  /fundings:
+    get:
+      tags:
+        - Fundings
+      summary: List funding records
+      parameters:
+        - $ref: '#/components/parameters/CursorParam'
+        - $ref: '#/components/parameters/PageSizeParam'
+        - $ref: '#/components/parameters/SortParam'
+        - in: query
+          name: filter[type]
+          schema:
+            type: string
+            enum: [investment, loan, grant, subsidy]
+        - in: query
+          name: filter[status]
+          schema:
+            type: string
+            enum: [received, pending, planned]
+        - in: query
+          name: filter[date_from]
+          schema:
+            type: string
+            format: date
+        - in: query
+          name: filter[date_to]
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                        type:
+                          type: string
+                          example: "funding"
+                        attributes:
+                          $ref: '#/components/schemas/FundingRecord'
+                  meta:
+                    $ref: '#/components/schemas/Pagination'
+                    
+    post:
+      tags:
+        - Fundings
+      summary: Create funding record
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FundingInput'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                      type:
+                        type: string
+                      attributes:
+                        $ref: '#/components/schemas/FundingRecord'
+                        
+  # Expenses endpoints
+  /expenses:
+    get:
+      tags:
+        - Expenses
+      summary: List expenses
+      parameters:
+        - $ref: '#/components/parameters/CursorParam'
+        - $ref: '#/components/parameters/PageSizeParam'
+        - $ref: '#/components/parameters/SortParam'
+        - in: query
+          name: filter[category]
+          schema:
+            type: string
+            enum: [fixed, variable, project-specific]
+        - in: query
+          name: filter[frequency]
+          schema:
+            type: string
+            enum: [monthly, quarterly, yearly, one-time]
+        - in: query
+          name: filter[is_essential]
+          schema:
+            type: boolean
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                        type:
+                          type: string
+                          example: "expense"
+                        attributes:
+                          $ref: '#/components/schemas/ExpenseItem'
+                  meta:
+                    $ref: '#/components/schemas/Pagination'
+                    
+    post:
+      tags:
+        - Expenses
+      summary: Create expense
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExpenseInput'
+      responses:
+        '201':
+          description: Created
+          
+  /expenses/{id}/allocations:
+    post:
+      tags:
+        - Expenses
+      summary: Set expense allocations to projects
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                allocations:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/ExpenseAllocation'
+      responses:
+        '200':
+          description: OK
+          
+  # Tools endpoints
+  /tools:
+    get:
+      tags:
+        - Tools
+      summary: List tools
+      parameters:
+        - $ref: '#/components/parameters/CursorParam'
+        - $ref: '#/components/parameters/PageSizeParam'
+        - $ref: '#/components/parameters/SortParam'
+        - in: query
+          name: filter[status]
+          schema:
+            type: string
+            enum: [active, trial, cancelled]
+        - in: query
+          name: filter[category]
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                        type:
+                          type: string
+                          example: "tool"
+                        attributes:
+                          $ref: '#/components/schemas/Tool'
+                  meta:
+                    $ref: '#/components/schemas/Pagination'
+                    
+    post:
+      tags:
+        - Tools
+      summary: Create tool
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ToolInput'
+      responses:
+        '201':
+          description: Created
+          
+  # Analytics endpoints
+  /cash_flow/summary:
+    get:
+      tags:
+        - Analytics
+      summary: Get cash flow summary
+      parameters:
+        - in: query
+          name: month
+          schema:
+            type: string
+            pattern: '^\d{4}-\d{2}$'
+            example: "2025-01"
+          description: Base month for calculation
+        - in: query
+          name: horizon
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 60
+            default: 12
+          description: Number of months to project
+        - in: query
+          name: include
+          schema:
+            type: string
+            example: "projects,fundings,expenses"
+          description: Additional data to include
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CashFlowSummary'
+                
+  /kpis:
+    get:
+      tags:
+        - Analytics
+      summary: Get KPI metrics
+      parameters:
+        - in: query
+          name: month
+          schema:
+            type: string
+            pattern: '^\d{4}-\d{2}$'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KPIMetrics'
+                
+  /analytics/roi:
+    get:
+      tags:
+        - Analytics
+      summary: Get ROI analysis for tools
+      parameters:
+        - in: query
+          name: tool_ids
+          schema:
+            type: string
+            example: "1,2,3"
+          description: Comma-separated tool IDs
+        - in: query
+          name: window
+          schema:
+            type: integer
+            default: 12
+          description: Analysis window in months
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ROIAnalysis'
+                      
+  /simulations:
+    post:
+      tags:
+        - Simulations
+      summary: Run scenario simulation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                scenario:
+                  type: object
+                  properties:
+                    name:
+                      type: string
+                    expense_reduction:
+                      type: number
+                      description: "Expense reduction percentage"
+                    revenue_change:
+                      type: number
+                      description: "Revenue change percentage"
+                    new_projects:
+                      type: array
+                      items:
+                        $ref: '#/components/schemas/ProjectInput'
+                    new_fundings:
+                      type: array
+                      items:
+                        $ref: '#/components/schemas/FundingInput'
+                horizon:
+                  type: integer
+                  default: 12
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  baseline:
+                    $ref: '#/components/schemas/CashFlowSummary'
+                  scenario:
+                    $ref: '#/components/schemas/CashFlowSummary'
+                  impact:
+                    type: object
+                    properties:
+                      net_change:
+                        type: string
+                      percentage_change:
+                        type: number
+                      runway_change:
+                        type: integer
+
+tags:
+  - name: Projects
+    description: Project revenue management
+  - name: Fundings
+    description: Funding and financing management
+  - name: Expenses
+    description: Expense management
+  - name: Tools
+    description: Tools and ROI management
+  - name: Analytics
+    description: Analytics and KPI calculations
+  - name: Simulations
+    description: Scenario simulations
