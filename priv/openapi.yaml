@@ -1,0 +1,480 @@
+openapi: 3.0.3
+info:
+  title: CashFlow API
+  version: 1.0.0
+  description: キャッシュフロー管理システムのバックエンドAPI
+servers:
+  - url: http://localhost:4000/api/v1
+    description: Development server
+  - url: https://api.cashflow.example.com/api/v1
+    description: Production server
+    
+security:
+  - bearerAuth: []
+
+paths:
+  # Projects
+  /projects:
+    $ref: './paths/projects.yaml#/projects'
+  /projects/{id}:
+    $ref: './paths/projects.yaml#/projects_id'
+    
+  # Fundings
+  /fundings:
+    get:
+      summary: 資金調達一覧取得
+      tags: [Fundings]
+      parameters:
+        - in: query
+          name: filter[type]
+          schema:
+            type: string
+            enum: [investment, loan, grant, subsidy]
+        - in: query
+          name: filter[source]
+          schema:
+            type: string
+        - in: query
+          name: filter[status]
+          schema:
+            type: string
+            enum: [received, pending, planned]
+        - in: query
+          name: filter[date_from]
+          schema:
+            type: string
+            format: date
+        - in: query
+          name: filter[date_to]
+          schema:
+            type: string
+            format: date
+        - in: query
+          name: filter[amount_gte]
+          schema:
+            type: string
+        - in: query
+          name: filter[amount_lte]
+          schema:
+            type: string
+        - in: query
+          name: sort
+          schema:
+            type: string
+            example: "-date,amount"
+        - in: query
+          name: page[size]
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+        - in: query
+          name: page[cursor]
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Funding'
+                  meta:
+                    $ref: '#/components/schemas/PaginationMeta'
+    post:
+      summary: 資金調達作成
+      tags: [Fundings]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                funding:
+                  $ref: '#/components/schemas/FundingInput'
+      responses:
+        '201':
+          description: Created
+          headers:
+            Location:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Funding'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+          
+  /fundings/{id}:
+    get:
+      summary: 資金調達詳細取得
+      tags: [Fundings]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Funding'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      summary: 資金調達更新
+      tags: [Fundings]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                funding:
+                  $ref: '#/components/schemas/FundingInput'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Funding'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    delete:
+      summary: 資金調達削除
+      tags: [Fundings]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: No Content
+        '404':
+          $ref: '#/components/responses/NotFound'
+          
+  /fundings/{id}/repayment_schedule:
+    get:
+      summary: 返済スケジュール取得
+      tags: [Fundings]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      funding_id:
+                        type: string
+                      type:
+                        type: string
+                      principal:
+                        type: string
+                      interest_rate:
+                        type: string
+                      repayment_period:
+                        type: integer
+                      schedule:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            period:
+                              type: integer
+                            date:
+                              type: string
+                              format: date
+                            payment:
+                              type: string
+                            principal:
+                              type: string
+                            interest:
+                              type: string
+                            balance:
+                              type: string
+        '400':
+          description: Not a loan type
+        '404':
+          $ref: '#/components/responses/NotFound'
+          
+  /fundings/{id}/update_status:
+    post:
+      summary: ステータス更新
+      tags: [Fundings]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status:
+                  type: string
+                  enum: [received, pending, planned]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Funding'
+        '400':
+          description: Invalid status
+        '404':
+          $ref: '#/components/responses/NotFound'
+          
+  /fundings/stats:
+    get:
+      summary: 統計情報取得
+      tags: [Fundings]
+      parameters:
+        - in: query
+          name: from
+          schema:
+            type: string
+            format: date
+        - in: query
+          name: to
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      total_funding:
+                        type: string
+                      monthly_repayments:
+                        type: string
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      
+  schemas:
+    Funding:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          type: string
+          enum: [investment, loan, grant, subsidy]
+        attributes:
+          type: object
+          properties:
+            source:
+              type: string
+            amount:
+              type: string
+            date:
+              type: string
+              format: date
+            status:
+              type: string
+              enum: [received, pending, planned]
+            interest_rate:
+              type: string
+              nullable: true
+            repayment_period:
+              type: integer
+              nullable: true
+            monthly_payment:
+              type: string
+              nullable: true
+            due_date:
+              type: string
+              format: date
+              nullable: true
+            conditions:
+              type: string
+              nullable: true
+            notes:
+              type: string
+              nullable: true
+            project_id:
+              type: string
+              format: uuid
+              nullable: true
+            inserted_at:
+              type: string
+              format: date-time
+            updated_at:
+              type: string
+              format: date-time
+        relationships:
+          type: object
+          properties:
+            project:
+              type: object
+              properties:
+                data:
+                  type: object
+                  properties:
+                    id:
+                      type: string
+                    type:
+                      type: string
+                      
+    FundingInput:
+      type: object
+      required: [type, source, amount, date, status]
+      properties:
+        type:
+          type: string
+          enum: [investment, loan, grant, subsidy]
+        source:
+          type: string
+        amount:
+          type: string
+        date:
+          type: string
+          format: date
+        status:
+          type: string
+          enum: [received, pending, planned]
+        interest_rate:
+          type: string
+        repayment_period:
+          type: integer
+        conditions:
+          type: string
+        notes:
+          type: string
+        project_id:
+          type: string
+          format: uuid
+          
+    PaginationMeta:
+      type: object
+      properties:
+        total:
+          type: integer
+        page:
+          type: integer
+        page_size:
+          type: integer
+        has_more:
+          type: boolean
+        next_cursor:
+          type: string
+          nullable: true
+          
+    Error:
+      type: object
+      properties:
+        status:
+          type: string
+        code:
+          type: string
+        title:
+          type: string
+        detail:
+          type: string
+        field:
+          type: string
+          nullable: true
+          
+    ErrorResponse:
+      type: object
+      properties:
+        errors:
+          type: array
+          items:
+            $ref: '#/components/schemas/Error'
+            
+  responses:
+    ValidationError:
+      description: Validation error
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+            
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+            
+    Unauthorized:
+      description: Authentication required
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+            
+    Forbidden:
+      description: Access denied
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'

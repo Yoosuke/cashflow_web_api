@@ -30,15 +30,27 @@ defmodule CashFlowApiWeb.Router do
     resources "/projects", ProjectController, except: [:new, :edit]
     
     # Fundings
-    resources "/fundings", FundingController, except: [:new, :edit]
+    resources "/fundings", FundingController, except: [:new, :edit] do
+      get "/repayment_schedule", FundingController, :repayment_schedule, as: :repayment_schedule
+      post "/update_status", FundingController, :update_status, as: :update_status
+    end
+    get "/fundings/stats", FundingController, :stats
     
     # Expenses
     resources "/expenses", ExpenseController, except: [:new, :edit] do
       post "/allocations", ExpenseController, :create_allocations, as: :allocation
+      get "/allocations", ExpenseController, :get_allocations, as: :get_allocations
     end
+    get "/expenses/monthly_summary", ExpenseController, :monthly_summary
+    get "/expenses/optimization", ExpenseController, :optimization_suggestions
+    get "/expenses/expiring", ExpenseController, :expiring_contracts
     
     # Tools
     resources "/tools", ToolController, except: [:new, :edit]
+    get "/tools/stats/by_category", ToolController, :by_category
+    get "/tools/stats/total_cost", ToolController, :total_cost
+    get "/tools/:id/roi", ToolController, :calculate_roi
+    post "/tools/roi/batch", ToolController, :batch_roi
     
     # Analytics & Reports
     scope "/analytics" do

@@ -18,12 +18,10 @@ defmodule CashFlowApiWeb.ProjectController do
   use OpenApiSpex.ControllerSpecs
   
   alias CashFlowApi.Projects
-  alias CashFlowApi.Projects.Project
   alias CashFlowApi.Auth.Policy
   alias CashFlowApiWeb.Schemas.{ProjectSchemas, CommonSchemas}
   alias OpenApiSpex.Schema
   
-  import CashFlowApiWeb.ErrorHelpers
   
   require Logger
   
@@ -51,11 +49,11 @@ defmodule CashFlowApiWeb.ProjectController do
       search: [in: :query, schema: %Schema{type: :string}],
       sort: [in: :query, schema: %Schema{type: :string}]
     ],
-    responses: [
+    responses: %{
       ok: {"Projects list", "application/json", ProjectSchemas.ProjectListResponse},
       unauthorized: CommonSchemas.unauthorized_response(),
       forbidden: CommonSchemas.forbidden_response()
-    ]
+    }
   
   @doc """
   プロジェクト一覧取得。
@@ -90,12 +88,12 @@ defmodule CashFlowApiWeb.ProjectController do
     parameters: [
       id: [in: :path, schema: %Schema{type: :string, format: :uuid}]
     ],
-    responses: [
+    responses: %{
       ok: {"Project details", "application/json", ProjectSchemas.ProjectResponse},
       not_found: CommonSchemas.not_found_response(),
       unauthorized: CommonSchemas.unauthorized_response(),
       forbidden: CommonSchemas.forbidden_response()
-    ]
+    }
   
   @doc """
   プロジェクト詳細取得。
@@ -120,12 +118,12 @@ defmodule CashFlowApiWeb.ProjectController do
   operation :create,
     summary: "Create a new project",
     request_body: {"Project data", "application/json", ProjectSchemas.ProjectInput, required: true},
-    responses: [
+    responses: %{
       created: {"Project created", "application/json", ProjectSchemas.ProjectResponse},
       unprocessable_entity: CommonSchemas.validation_error_response(),
       unauthorized: CommonSchemas.unauthorized_response(),
       forbidden: CommonSchemas.forbidden_response()
-    ]
+    }
   
   @doc """
   新規プロジェクト作成。
@@ -163,13 +161,13 @@ defmodule CashFlowApiWeb.ProjectController do
       id: [in: :path, schema: %Schema{type: :string, format: :uuid}]
     ],
     request_body: {"Project data", "application/json", ProjectSchemas.ProjectInput, required: true},
-    responses: [
+    responses: %{
       ok: {"Project updated", "application/json", ProjectSchemas.ProjectResponse},
       not_found: CommonSchemas.not_found_response(),
       unprocessable_entity: CommonSchemas.validation_error_response(),
       unauthorized: CommonSchemas.unauthorized_response(),
       forbidden: CommonSchemas.forbidden_response()
-    ]
+    }
   
   @doc """
   プロジェクト更新。
@@ -209,12 +207,12 @@ defmodule CashFlowApiWeb.ProjectController do
     parameters: [
       id: [in: :path, schema: %Schema{type: :string, format: :uuid}]
     ],
-    responses: [
+    responses: %{
       no_content: "Project deleted",
       not_found: CommonSchemas.not_found_response(),
       unauthorized: CommonSchemas.unauthorized_response(),
       forbidden: CommonSchemas.forbidden_response()
-    ]
+    }
   
   @doc """
   プロジェクト削除。
@@ -270,10 +268,11 @@ defmodule CashFlowApiWeb.ProjectController do
   プロジェクト統計取得エンドポイント。
   """
   def statistics(conn, _params) do
-    with :ok <- authorize(conn, :read, :projects) do
-      stats = Projects.get_project_statistics()
-      render(conn, :statistics, statistics: stats)
-    else
+    case authorize(conn, :read, :projects) do
+      :ok ->
+        stats = Projects.get_project_statistics()
+        render(conn, :statistics, statistics: stats)
+      
       {:error, :forbidden} ->
         conn
         |> put_status(:forbidden)

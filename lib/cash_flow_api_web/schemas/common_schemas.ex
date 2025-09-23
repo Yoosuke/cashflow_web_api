@@ -13,7 +13,7 @@ defmodule CashFlowApiWeb.Schemas.CommonSchemas do
       description: "Unauthorized - Missing or invalid authentication",
       content: %{
         "application/json" => %{
-          schema: Error
+          schema: __MODULE__.Error
         }
       }
     }
@@ -27,7 +27,7 @@ defmodule CashFlowApiWeb.Schemas.CommonSchemas do
       description: "Forbidden - Insufficient permissions",
       content: %{
         "application/json" => %{
-          schema: Error
+          schema: __MODULE__.Error
         }
       }
     }
@@ -41,7 +41,7 @@ defmodule CashFlowApiWeb.Schemas.CommonSchemas do
       description: "Resource not found",
       content: %{
         "application/json" => %{
-          schema: Error
+          schema: __MODULE__.Error
         }
       }
     }
@@ -55,7 +55,7 @@ defmodule CashFlowApiWeb.Schemas.CommonSchemas do
       description: "Validation failed",
       content: %{
         "application/json" => %{
-          schema: Error
+          schema: __MODULE__.Error
         }
       }
     }
