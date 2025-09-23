@@ -3,6 +3,64 @@ defmodule CashFlowApiWeb.Schemas.CommonSchemas do
   Common OpenAPI schema definitions used across the API.
   """
   
+  alias OpenApiSpex.{Response, Schema}
+  
+  @doc """
+  Unauthorized response
+  """
+  def unauthorized_response do
+    %Response{
+      description: "Unauthorized - Missing or invalid authentication",
+      content: %{
+        "application/json" => %{
+          schema: Error
+        }
+      }
+    }
+  end
+  
+  @doc """
+  Forbidden response
+  """
+  def forbidden_response do
+    %Response{
+      description: "Forbidden - Insufficient permissions",
+      content: %{
+        "application/json" => %{
+          schema: Error
+        }
+      }
+    }
+  end
+  
+  @doc """
+  Not found response
+  """
+  def not_found_response do
+    %Response{
+      description: "Resource not found",
+      content: %{
+        "application/json" => %{
+          schema: Error
+        }
+      }
+    }
+  end
+  
+  @doc """
+  Validation error response
+  """
+  def validation_error_response do
+    %Response{
+      description: "Validation failed",
+      content: %{
+        "application/json" => %{
+          schema: Error
+        }
+      }
+    }
+  end
+  
   defmodule Error do
     @moduledoc false
     require OpenApiSpex

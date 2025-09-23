@@ -11,7 +11,7 @@ defmodule CashFlowApi.Core.Filtering do
       iex> filters = Core.Filtering.parse(params)
       %{"status" => "active", "amount_gte" => "1000"}
       
-      iex> query |> Core.Filtering.apply(filters, allowed: [:status, :amount])
+      iex> query |> Core.Filtering.apply_filters(filters, allowed: [:status, :amount])
       #Ecto.Query<...>
   """
   
@@ -83,14 +83,14 @@ defmodule CashFlowApi.Core.Filtering do
   ## 例
   
       query
-      |> Core.Filtering.apply(filters, 
+      |> Core.Filtering.apply_filters(filters, 
           allowed: [:status, :client, :start_date_from, :start_date_to],
           schema: Project)
   """
-  @spec apply(query(), filters(), options()) :: query()
-  def apply(query, filters, opts \\ [])
-  def apply(query, filters, _opts) when map_size(filters) == 0, do: query
-  def apply(query, filters, opts) do
+  @spec apply_filters(query(), filters(), options()) :: query()
+  def apply_filters(query, filters, opts \\ [])
+  def apply_filters(query, filters, _opts) when map_size(filters) == 0, do: query
+  def apply_filters(query, filters, opts) do
     allowed = Keyword.get(opts, :allowed, [])
     custom = Keyword.get(opts, :custom, %{})
     

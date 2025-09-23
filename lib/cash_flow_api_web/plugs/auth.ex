@@ -45,7 +45,7 @@ defmodule CashFlowApiWeb.Plugs.Auth do
       |> assign(:authenticated, true)
       |> put_user_in_logger(claims["sub"])
     else
-      {:error, reason} when optional == true ->
+      {:error, _reason} when optional == true ->
         # オプショナル認証の場合はエラーでも続行
         conn
         |> assign(:current_user, nil)

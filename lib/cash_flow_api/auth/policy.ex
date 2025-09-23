@@ -253,8 +253,13 @@ defmodule CashFlowApi.Auth.Policy do
         "simulation" -> "simulations"
         "transaction" -> "transactions"
         "balance" -> "balances"
-        r when String.ends_with?(r, "s") -> r
-        r -> r <> "s"
+        r ->
+          # ガード句内でString.ends_with?を使えないため、別途チェック
+          if String.ends_with?(r, "s") do
+            r
+          else
+            r <> "s"
+          end
       end
     
     String.to_existing_atom(pluralized)

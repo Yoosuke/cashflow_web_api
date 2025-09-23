@@ -11,7 +11,7 @@ defmodule CashFlowApi.Core.Sort do
       iex> sort_fields = Core.Sort.parse(params)
       [{:created_at, :desc}, {:name, :asc}]
       
-      iex> query |> Core.Sort.apply(sort_fields)
+      iex> query |> Core.Sort.apply_sort(sort_fields)
       #Ecto.Query<...>
   """
   
@@ -82,32 +82,32 @@ defmodule CashFlowApi.Core.Sort do
   ## 例
   
       query
-      |> Core.Sort.apply([{:created_at, :desc}, {:name, :asc}])
+      |> Core.Sort.apply_sort([{:created_at, :desc}, {:name, :asc}])
       
       query
-      |> Core.Sort.apply(sort_fields, 
+      |> Core.Sort.apply_sort(sort_fields, 
           allowed: [:name, :created_at, :amount],
           aliases: %{date: :created_at})
   """
-  @spec apply(query(), sort_fields(), options()) :: query()
-  def apply(query, sort_fields, opts \\ [])
-  def apply(query, [], opts) do
+  @spec apply_sort(query(), sort_fields(), options()) :: query()
+  def apply_sort(query, sort_fields, opts \\ [])
+  def apply_sort(query, [], opts) do
     case Keyword.get(opts, :default) do
       nil -> 
         query
       
       default_fields when is_list(default_fields) ->
-        apply(query, default_fields, Keyword.delete(opts, :default))
+        apply_sort(query, default_fields, Keyword.delete(opts, :default))
       
       default_string when is_binary(default_string) ->
         default_fields = parse_sort_string(default_string)
-        apply(query, default_fields, Keyword.delete(opts, :default))
+        apply_sort(query, default_fields, Keyword.delete(opts, :default))
       
       _ -> 
         query
     end
   end
-  def apply(query, sort_fields, opts) when is_list(sort_fields) do
+  def apply_sort(query, sort_fields, opts) when is_list(sort_fields) do
     allowed = Keyword.get(opts, :allowed, [])
     aliases = Keyword.get(opts, :aliases, %{})
     
@@ -297,6 +297,6 @@ defmodule CashFlowApi.Core.Sort do
   @spec build_dynamic(query(), function(), any()) :: query()
   def build_dynamic(query, builder_fn, context) when is_function(builder_fn, 1) do
     sort_fields = builder_fn.(context)
-    apply(query, sort_fields)
+    apply_sort(query, sort_fields)
   end
 end

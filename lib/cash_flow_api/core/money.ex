@@ -17,7 +17,8 @@ defmodule CashFlowApi.Core.Money do
       #Decimal<2468.12>
   """
   
-  import Decimal
+  # Decimalモジュールをalias（importしないことで名前衝突を回避）
+  alias Decimal
   
   @type money :: Decimal.t() | number() | String.t()
   @type currency :: :jpy | :usd | :eur | atom()
@@ -85,8 +86,9 @@ defmodule CashFlowApi.Core.Money do
       "1234.00"
   """
   @spec to_string(Decimal.t() | nil, options()) :: String.t()
-  def to_string(nil, _opts \\ []), do: "0"
-  def to_string(%Decimal{} = value, opts \\ []) do
+  def to_string(value, opts \\ [])
+  def to_string(nil, _opts), do: "0"
+  def to_string(%Decimal{} = value, opts) do
     precision = Keyword.get(opts, :precision, @default_precision)
     
     value

@@ -8,6 +8,7 @@ defmodule CashFlowApi.Projects.Project do
   
   use Ecto.Schema
   import Ecto.Changeset
+  import Ecto.Query
   
   @primary_key {:id, :binary_id, autogenerate: true}
   @foreign_key_type :binary_id
@@ -185,7 +186,7 @@ defmodule CashFlowApi.Projects.Project do
       #Decimal<600000.00>
   """
   @spec total_expected_revenue(t()) :: Decimal.t() | nil
-  def total_expected_revenue(%__MODULE__{monthly_revenue: revenue, expected_duration: nil}), do: nil
+  def total_expected_revenue(%__MODULE__{monthly_revenue: _revenue, expected_duration: nil}), do: nil
   def total_expected_revenue(%__MODULE__{monthly_revenue: revenue, expected_duration: duration}) do
     Decimal.mult(revenue, Decimal.new(duration))
   end
