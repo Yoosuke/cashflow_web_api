@@ -61,6 +61,13 @@ config :cash_flow_api, Oban,
   queues: [default: 10, analytics: 5, reports: 3]
 
 # Configure JWT
+config :cash_flow_api,
+  jwt_algorithm: "HS256",
+  jwt_issuer: "cash_flow_api",
+  jwt_audience: "cash_flow_api",
+  jwt_ttl: 3600,  # 1 hour
+  jwt_refresh_ttl: 2592000  # 30 days
+
 config :joken,
   default_signer: [
     signer_alg: "HS256",

@@ -48,6 +48,11 @@ config :phoenix, :stacktrace_depth, 20
 # Initialize plugs at runtime for faster development compilation
 config :phoenix, :plug_init_mode, :runtime
 
+# JWT configuration for development
+# In production, use environment variables or secure key management
+config :cash_flow_api,
+  jwt_secret: "dev_secret_key_must_be_at_least_32_characters_long_for_security!!"
+
 # Include HEEx debug annotations as HTML comments in rendered markup
 config :phoenix_live_view, :debug_heex_annotations, true
 
